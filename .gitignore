@@ -1,3 +1,5 @@
+command.txt
+
 build/
 .vscode/
-command.txt
+.pio/
