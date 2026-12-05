@@ -1,10 +1,12 @@
 #include <iostream>
 #include <string>
+#include <chrono>
 #include <opencv2/opencv.hpp>
+#include <opencv2/objdetect/face.hpp>
 
 int main()
 {
-  std::cout << "=== OpenCV CAMERA TEST ===" << std::endl;
+  std::cout << "=== OpenCV FACE DETECTION ===" << std::endl;
 
   cv::VideoCapture camera(0, cv::CAP_MSMF);
 
@@ -14,54 +16,76 @@ int main()
     return -1;
   }
 
-  std::cout << "Camera opened successfully!" << std::endl;
-
-  // Order changed: resolution first, then format, then FPS
   camera.set(cv::CAP_PROP_FRAME_WIDTH, 1280);
   camera.set(cv::CAP_PROP_FRAME_HEIGHT, 720);
-  camera.set(cv::CAP_PROP_FOURCC, cv::VideoWriter::fourcc('M', 'J', 'P', 'G'));
   camera.set(cv::CAP_PROP_FPS, 30);
 
-  int fcc = static_cast<int>(camera.get(cv::CAP_PROP_FOURCC));
-  std::string fccStr;
-  for (int i = 0; i < 4; ++i)
-    fccStr += static_cast<char>((fcc >> (8 * i)) & 0xFF);
+  const std::string modelPath = "models/face_detection_yunet_2023mar.onnx";
+  const cv::Size detectSize(640, 360);
 
-  std::cout << "Format: " << fccStr << std::endl;
-  std::cout << "Width: " << camera.get(cv::CAP_PROP_FRAME_WIDTH) << std::endl;
-  std::cout << "Height: " << camera.get(cv::CAP_PROP_FRAME_HEIGHT) << std::endl;
-  std::cout << "FPS (driver): " << camera.get(cv::CAP_PROP_FPS) << std::endl;
+  cv::Ptr<cv::FaceDetectorYN> detector;
+  try
+  {
+    detector = cv::FaceDetectorYN::create(modelPath, "", detectSize, 0.7f, 0.3f, 5000);
+  }
+  catch (const cv::Exception &e)
+  {
+    std::cerr << "ERROR: Cannot load model: " << e.what() << std::endl;
+    return -2;
+  }
 
-  cv::Mat frame;
-  int frameCount = 0;
-  int64 tStart = cv::getTickCount();
+  std::cout << "Model loaded. ESC to exit." << std::endl;
 
-  std::cout << "Starting video stream..." << std::endl;
+  using clock = std::chrono::steady_clock;
+  const auto holdTime = std::chrono::milliseconds(500);
+
+  cv::Mat frame, small, faces;
+  bool ledOn = false;
+  auto lastSeen = clock::now() - holdTime;
 
   while (true)
   {
-    bool success = camera.read(frame);
-
-    if (!success || frame.empty())
+    if (!camera.read(frame) || frame.empty())
     {
       std::cerr << "ERROR: Cannot read frame!" << std::endl;
       break;
     }
 
-    ++frameCount;
-    double elapsed = (cv::getTickCount() - tStart) / cv::getTickFrequency();
-    if (elapsed >= 1.0)
+    cv::resize(frame, small, detectSize);
+    detector->detect(small, faces);
+
+    bool faceNow = !faces.empty() && faces.rows > 0;
+    auto now = clock::now();
+
+    if (faceNow)
+      lastSeen = now;
+
+    bool newLed = (now - lastSeen) < holdTime;
+
+    if (newLed != ledOn)
     {
-      std::cout << "Real FPS: " << frameCount / elapsed << std::endl;
-      frameCount = 0;
-      tStart = cv::getTickCount();
+      ledOn = newLed;
+      std::cout << (ledOn ? "FACE: yes (LED ON)" : "FACE: no (LED OFF)") << std::endl;
     }
 
-    cv::imshow("My Webcam - OpenCV", frame);
+    double scale = static_cast<double>(frame.cols) / detectSize.width;
+    for (int i = 0; i < faces.rows; ++i)
+    {
+      cv::Rect box(
+          static_cast<int>(faces.at<float>(i, 0) * scale),
+          static_cast<int>(faces.at<float>(i, 1) * scale),
+          static_cast<int>(faces.at<float>(i, 2) * scale),
+          static_cast<int>(faces.at<float>(i, 3) * scale));
+      cv::rectangle(frame, box, cv::Scalar(0, 255, 0), 2);
+    }
 
-    int key = cv::waitKey(1);
+    cv::putText(frame, ledOn ? "LED ON" : "LED OFF", cv::Point(20, 40),
+                cv::FONT_HERSHEY_SIMPLEX, 1.0,
+                ledOn ? cv::Scalar(0, 255, 0) : cv::Scalar(0, 0, 255), 2);
 
-    if (key == 27)
+    cv::imshow("Face Detection - OpenCV", frame);
+
+    if (cv::waitKey(1) == 27)
     {
       std::cout << "ESC pressed. Closing..." << std::endl;
       break;
@@ -70,8 +94,6 @@ int main()
 
   camera.release();
   cv::destroyAllWindows();
-
   std::cout << "Program finished." << std::endl;
-
   return 0;
 }

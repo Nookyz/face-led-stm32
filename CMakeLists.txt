@@ -35,3 +35,11 @@ add_custom_command(TARGET OpenCV_STM32 POST_BUILD
         "C:/opencv_x64/opencv/build/x64/vc16/bin/opencv_videoio_msmf510_64$<$<CONFIG:Debug>:d>.dll"
         "$<TARGET_FILE_DIR:OpenCV_STM32>"
 )
+
+# Copy face detection model next to the exe after each build
+add_custom_command(TARGET OpenCV_STM32 POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:OpenCV_STM32>/models"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_SOURCE_DIR}/models/face_detection_yunet_2023mar.onnx"
+        "$<TARGET_FILE_DIR:OpenCV_STM32>/models/"
+)
