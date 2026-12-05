@@ -51,6 +51,7 @@ int main()
       break;
     }
 
+    cv::flip(frame, frame, 1); // 1 = mirror horizontally
     cv::resize(frame, small, detectSize);
     detector->detect(small, faces);
 
