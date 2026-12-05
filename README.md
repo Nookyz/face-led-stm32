@@ -70,13 +70,14 @@ To find the port number, run in PowerShell: `[System.IO.Ports.SerialPort]::GetPo
 
 ## Protocol
 
-The PC sends one byte whenever the state changes:
+The PC sends one byte every 200 ms (heartbeat) and immediately on every state change:
 
 | Byte  | Action  |
 |-------|---------|
 | `'1'` | LED on  |
 | `'0'` | LED off |
 
+If the firmware receives no valid byte for 1 second, it turns the LED off (PC program crashed, cable unplugged).
 The PC side also sends `'0'` at startup and on exit.
 
 ## Project structure
