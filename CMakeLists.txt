@@ -16,6 +16,15 @@ message(STATUS "OpenCV include: ${OpenCV_INCLUDE_DIRS}")
 # Create executable
 add_executable(OpenCV_STM32
     src/main.cpp
+    src/vision/Camera.cpp
+    src/vision/FaceDetector.cpp
+    src/comm/SerialPort.cpp
+    src/logic/LedState.cpp
+)
+
+# Includes are written relative to src/, e.g. "vision/Camera.hpp"
+target_include_directories(OpenCV_STM32 PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
 # Include OpenCV headers
