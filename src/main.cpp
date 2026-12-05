@@ -70,6 +70,12 @@ int main()
       std::cout << "ESC pressed. Closing..." << std::endl;
       break;
     }
+
+    if (cv::getWindowProperty(config::kWindowTitle, cv::WND_PROP_VISIBLE) < 1)
+    {
+      std::cout << "Window closed. Closing..." << std::endl;
+      break;
+    }
   }
 
   serial.sendByte(config::kLedOffByte);
