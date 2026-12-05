@@ -31,5 +31,9 @@ namespace config
   // LED turns off this long after the face disappears
   inline constexpr std::chrono::milliseconds kHoldTime{500};
 
+  // The current LED state is re-sent at this interval (heartbeat).
+  // Must be much shorter than the firmware timeout (1000 ms).
+  inline constexpr std::chrono::milliseconds kHeartbeatInterval{200};
+
   inline constexpr const char *kWindowTitle = "Face Detection - OpenCV";
 }

@@ -45,6 +45,7 @@ int main()
 
   LedState led(config::kHoldTime);
   cv::Mat frame;
+  auto lastSent = std::chrono::steady_clock::now();
 
   while (true)
   {
@@ -56,11 +57,17 @@ int main()
 
     std::vector<cv::Rect> boxes = detector.detect(frame);
 
-    if (led.update(!boxes.empty()))
+    bool changed = led.update(!boxes.empty());
+    auto now = std::chrono::steady_clock::now();
+
+    if (changed || now - lastSent >= config::kHeartbeatInterval)
     {
       serial.sendByte(led.isOn() ? config::kLedOnByte : config::kLedOffByte);
-      std::cout << (led.isOn() ? "FACE: yes (LED ON)" : "FACE: no (LED OFF)") << std::endl;
+      lastSent = now;
     }
+
+    if (changed)
+      std::cout << (led.isOn() ? "FACE: yes (LED ON)" : "FACE: no (LED OFF)") << std::endl;
 
     drawOverlay(frame, boxes, led.isOn());
     cv::imshow(config::kWindowTitle, frame);
